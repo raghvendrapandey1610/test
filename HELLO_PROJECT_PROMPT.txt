@@ -1,0 +1,47 @@
+Build a complete, working classroom MCQ quiz website called “Hello” in my current project folder. I am a beginner, so create the files, explain how to run the project, and don’t give me only a plan or a mockup.
+
+TECHNOLOGY
+- Use Python Flask and SQLite.
+- Make the site work locally on Windows.
+- Use clear beginner-friendly code and a simple folder structure.
+- Store secrets in environment variables where appropriate.
+- Include requirements.txt and a README with exact Windows/VS Code setup commands.
+
+DESIGN
+Use my attached image as a visual reference for the overall login-page layout, not as artwork to copy. Create original illustrations and graphics.
+
+- Create a polished, professional, responsive student homepage.
+- Use a split layout: a deep-blue illustrated panel on the left and a warm yellow rounded sign-in card on the right.
+- Make the left panel feature an original classroom/learning illustration, such as an open book on blue waves.
+- On the student sign-in card, include fields for student name, roll number, and the teacher’s quiz code.
+- Add a prominent dark navy “Join quiz” button.
+- Create a matching teacher/admin login page with username and password fields, a working show/hide password control, a functional “Remember me” option, and a “Back to student sign-in” link.
+- Use a consistent blue palette, refined spacing, subtle shadows, rounded cards, and professional typography such as Inter for body text and Manrope for headings.
+- Keep the interface accessible with keyboard focus styles, labels, readable contrast, and a layout that works on mobile.
+- Use original inline SVG/CSS artwork. Do not copy the exact illustration from the reference.
+
+STUDENT QUIZ
+- Students join using their name, roll number, and a quiz code.
+- Show one multiple-choice question at a time.
+- Include Previous/Next buttons, a question-number navigator, answer selection, a flag-for-review control, and a visible countdown timer.
+- Save answers automatically and enforce the timer on the server.
+- Show the student’s live score and rank.
+- Keep correct answers hidden until the test is submitted.
+- After submission, show the score, rank, each selected answer, and the correct answer.
+- Request fullscreen only after the student clicks a button; browsers do not allow websites to force fullscreen automatically.
+- If fullscreen or tab visibility is recorded, clearly explain that these are limited browser signals, not proof of cheating.
+
+TEACHER/ADMIN
+- Provide a protected teacher dashboard.
+- Allow teachers to create quizzes, set a quiz code and duration, add MCQ questions, and choose each correct answer.
+- Show how many students joined and submitted.
+- Show live student scores/ranks and allow the teacher to inspect each student’s selected and correct answers.
+- Record fullscreen and tab-visibility events as limited signals.
+- Add sensible validation and clear error messages.
+
+DELIVERY AND TESTING
+- Build all required templates, styles, backend routes, and database setup; do not leave placeholders or TODOs.
+- Include a demo quiz so I can test the app immediately.
+- Provide exact steps to install dependencies and run the website in VS Code on Windows.
+- Test the student join, answer saving, timer/submission, review, teacher login, and dashboard flows.
+- After implementation, tell me the local URL and demo login details.
