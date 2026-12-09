@@ -18,7 +18,12 @@ def now():
     return datetime.now(timezone.utc).isoformat(timespec="seconds")
 
 def deadline_expired(deadline):
-    value = datetime.fromisoformat(deadline)
+    if not deadline:
+        return False
+    try:
+        value = datetime.fromisoformat(deadline)
+    except (TypeError, ValueError):
+        return False
     if value.tzinfo is None:
         value = value.replace(tzinfo=timezone.utc)
     return value <= datetime.now(timezone.utc)
@@ -66,22 +71,11 @@ def init_db():
         columns = {row["name"] for row in con.execute("PRAGMA table_info(attempts)")}
         if "deadline_at" not in columns:
             con.execute("ALTER TABLE attempts ADD COLUMN deadline_at TEXT")
-        con.execute("""UPDATE attempts SET deadline_at = datetime(started_at, '+' ||
-          (SELECT duration FROM exams WHERE exams.id=attempts.exam_id) || ' minutes')
-          WHERE deadline_at IS NULL""")
-        if not con.execute("SELECT id FROM exams WHERE code='DEMO2026'").fetchone():
-            eid = con.execute("INSERT INTO exams(title,code,duration,active,created_at) VALUES(?,?,?,?,?)",
-                              ("Hello Demo Test", "DEMO2026", 20, 1, now())).lastrowid
-            qs = [
-                ("Which planet is known as the Red Planet?", "Earth", "Mars", "Venus", "Jupiter", "B"),
-                ("What is 12 × 8?", "86", "92", "96", "108", "C"),
-                ("Which gas do plants absorb?", "Oxygen", "Nitrogen", "Carbon dioxide", "Hydrogen", "C"),
-                ("Who wrote India's national anthem?", "Bankim Chandra", "Rabindranath Tagore", "Sarojini Naidu", "Premchand", "B"),
-                ("What is π approximately?", "2.14", "3.14", "4.13", "3.41", "B"),
-            ]
-            for i, q in enumerate(qs, 1):
-                con.execute("INSERT INTO questions(exam_id,question,a,b,c,d,correct,position) VALUES(?,?,?,?,?,?,?,?)",
-                            (eid, *q, i))
+            con.execute("""UPDATE attempts SET deadline_at = datetime(started_at, '+' ||
+              (SELECT duration FROM exams WHERE exams.id=attempts.exam_id) || ' minutes')
+              WHERE deadline_at IS NULL""")
+
+init_db()
 
 def finish_attempt(con, attempt_id):
     total = con.execute(
@@ -150,11 +144,9 @@ def join():
             aid = old["id"]
         else:
             started_at = now()
-            deadline_at = (datetime.fromisoformat(started_at) +
-                           timedelta(minutes=exam["duration"])).isoformat(timespec="seconds")
             aid = con.execute("""INSERT INTO attempts(exam_id,student_name,roll_number,started_at,deadline_at,total)
               VALUES(?,?,?,?,?,?)""",
-              (exam["id"], name, roll, started_at, deadline_at, total)).lastrowid
+              (exam["id"], name, roll, started_at, None, total)).lastrowid
     session.clear()
     session["attempt_id"] = aid
     return redirect(url_for("test_page"))
@@ -175,18 +167,51 @@ def test_page():
         questions = con.execute("SELECT * FROM questions WHERE exam_id=? ORDER BY position,id", (exam["id"],)).fetchall()
         saved = {r["question_id"]: r["selected"] for r in con.execute(
             "SELECT question_id,selected FROM answers WHERE attempt_id=?", (attempt["id"],))}
-    deadline = datetime.fromisoformat(attempt["deadline_at"])
-    if deadline.tzinfo is None:
-        deadline = deadline.replace(tzinfo=timezone.utc)
-    remaining_seconds = max(0, int((deadline - datetime.now(timezone.utc)).total_seconds()))
+    if attempt["deadline_at"]:
+        deadline = datetime.fromisoformat(attempt["deadline_at"])
+        if deadline.tzinfo is None:
+            deadline = deadline.replace(tzinfo=timezone.utc)
+        remaining_seconds = max(0, int((deadline - datetime.now(timezone.utc)).total_seconds()))
+    else:
+        remaining_seconds = exam["duration"] * 60
     return render_template("test.html", attempt=attempt, exam=exam, questions=questions,
-                           saved=saved, remaining_seconds=remaining_seconds)
+                           saved=saved, remaining_seconds=remaining_seconds,
+                           start_required=attempt["deadline_at"] is None)
+
+@app.route("/api/start", methods=["POST"])
+def start_test():
+    attempt = current_attempt()
+    if not attempt or attempt["status"] != "in_progress":
+        return jsonify(ok=False, error="Test is not active."), 403
+    with db() as con:
+        current = con.execute("""SELECT a.deadline_at,e.duration FROM attempts a
+          JOIN exams e ON e.id=a.exam_id WHERE a.id=?""", (attempt["id"],)).fetchone()
+        if not current:
+            return jsonify(ok=False, error="Test not found."), 404
+        if current["deadline_at"]:
+            if deadline_expired(current["deadline_at"]):
+                finish_attempt(con, attempt["id"])
+                return jsonify(ok=False, error="The test time has expired."), 403
+            deadline = datetime.fromisoformat(current["deadline_at"])
+            if deadline.tzinfo is None:
+                deadline = deadline.replace(tzinfo=timezone.utc)
+            remaining_seconds = max(0, int((deadline - datetime.now(timezone.utc)).total_seconds()))
+        else:
+            started_at = now()
+            deadline_at = (datetime.fromisoformat(started_at) +
+                           timedelta(minutes=current["duration"])).isoformat(timespec="seconds")
+            con.execute("UPDATE attempts SET started_at=?,deadline_at=? WHERE id=?",
+                        (started_at, deadline_at, attempt["id"]))
+            remaining_seconds = current["duration"] * 60
+    return jsonify(ok=True, remaining_seconds=remaining_seconds)
 
 @app.route("/api/answer", methods=["POST"])
 def save_answer():
     attempt = current_attempt()
     if not attempt or attempt["status"] != "in_progress":
         return jsonify(ok=False, error="Test is not active."), 403
+    if not attempt["deadline_at"]:
+        return jsonify(ok=False, error="Start the test before saving answers."), 403
     if attempt["deadline_at"] and deadline_expired(attempt["deadline_at"]):
         with db() as con:
             finish_attempt(con, attempt["id"])
@@ -239,6 +264,9 @@ def submit_test():
     attempt = current_attempt()
     if not attempt:
         return redirect(url_for("home"))
+    if not attempt["deadline_at"]:
+        flash("Start the test in fullscreen before submitting.")
+        return redirect(url_for("test_page"))
     if attempt["status"] != "submitted":
         with db() as con:
             finish_attempt(con, attempt["id"])
@@ -331,6 +359,17 @@ def toggle_exam(eid):
         con.execute("UPDATE exams SET active=1-active WHERE id=?", (eid,))
     return redirect(url_for("admin_dashboard"))
 
+@app.route("/admin/exam/<int:eid>/delete", methods=["POST"])
+@admin_required
+def delete_exam(eid):
+    with db() as con:
+        if not con.execute("SELECT id FROM exams WHERE id=?", (eid,)).fetchone():
+            abort(404)
+        con.execute("DELETE FROM attempts WHERE exam_id=?", (eid,))
+        con.execute("DELETE FROM exams WHERE id=?", (eid,))
+    flash("Test and its student results deleted.")
+    return redirect(url_for("admin_dashboard"))
+
 @app.route("/admin/exam/<int:eid>")
 @admin_required
 def exam_report(eid):
@@ -338,11 +377,58 @@ def exam_report(eid):
         exam = con.execute("SELECT * FROM exams WHERE id=?", (eid,)).fetchone()
         if not exam:
             abort(404)
-        students = con.execute("""SELECT a.*,(SELECT COUNT(*) FROM answers x
-          WHERE x.attempt_id=a.id AND x.selected IS NOT NULL) answered
-          FROM attempts a WHERE a.exam_id=? ORDER BY a.score DESC,a.started_at ASC,a.id ASC""", (eid,)).fetchall()
+        students = students_for_exam(con, eid)
         questions = con.execute("SELECT * FROM questions WHERE exam_id=? ORDER BY position,id", (eid,)).fetchall()
-    return render_template("report.html", exam=exam, students=students, questions=questions)
+        wrong_answers = wrong_answers_for_exam(con, eid)
+    return render_template("report.html", exam=exam, students=students, questions=questions,
+                           wrong_answers=wrong_answers)
+
+def students_for_exam(con, eid):
+    return con.execute("""SELECT a.*,(SELECT COUNT(*) FROM answers x
+      WHERE x.attempt_id=a.id AND x.selected IS NOT NULL) answered
+      FROM attempts a WHERE a.exam_id=? ORDER BY a.score DESC,a.started_at ASC,a.id ASC""",
+      (eid,)).fetchall()
+
+def wrong_answers_for_exam(con, eid):
+    rows = con.execute("""SELECT q.id question_id,a.student_name,a.roll_number,ans.selected,
+      CASE ans.selected WHEN 'A' THEN q.a WHEN 'B' THEN q.b
+        WHEN 'C' THEN q.c WHEN 'D' THEN q.d END selected_text
+      FROM questions q JOIN answers ans ON ans.question_id=q.id
+      JOIN attempts a ON a.id=ans.attempt_id AND a.exam_id=q.exam_id
+      WHERE q.exam_id=? AND ans.selected IS NOT NULL AND ans.selected!=q.correct
+      ORDER BY q.position,a.started_at,a.id""", (eid,)).fetchall()
+    wrong_answers = {}
+    for row in rows:
+        wrong_answers.setdefault(row["question_id"], []).append({
+            "student_name": row["student_name"],
+            "roll_number": row["roll_number"],
+            "selected": row["selected"],
+            "selected_text": row["selected_text"],
+        })
+    return wrong_answers
+
+@app.route("/admin/exam/<int:eid>/ranking")
+@admin_required
+def exam_ranking(eid):
+    with db() as con:
+        if not con.execute("SELECT id FROM exams WHERE id=?", (eid,)).fetchone():
+            abort(404)
+        students = students_for_exam(con, eid)
+        wrong_answers = wrong_answers_for_exam(con, eid)
+    return jsonify(
+        students=[{
+            "id": student["id"],
+            "student_name": student["student_name"],
+            "roll_number": student["roll_number"],
+            "answered": student["answered"],
+            "score": student["score"],
+            "total": student["total"],
+            "status": student["status"],
+            "fullscreen_exits": student["fullscreen_exits"],
+            "details_url": url_for("attempt_detail", aid=student["id"]),
+        } for student in students],
+        wrong_answers=wrong_answers,
+    )
 
 @app.route("/admin/attempt/<int:aid>")
 @admin_required
@@ -362,5 +448,4 @@ def health():
     return {"status": "ok"}
 
 if __name__ == "__main__":
-    init_db()
     app.run(host="0.0.0.0", port=int(os.environ.get("PORT", "5006")), debug=False)

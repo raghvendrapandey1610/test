@@ -71,15 +71,7 @@ Leave that terminal open while the test is running. Stop the app with **Ctrl+C**
 
 The app listens on the computer's network interfaces so other devices on the same local network can connect. On the teacher's computer, run `ipconfig` and find its **IPv4 Address**. Students on the same trusted Wi-Fi can then open `http://TEACHER-IP:5006` (replace `TEACHER-IP` with that address). If Windows Firewall asks, allow Python on **Private networks only**.
 
-This is not public website hosting. Do not expose port 5000 or this demo server to the internet. Real classroom deployment needs school approval, HTTPS, a production server, secure secrets, backups, and a privacy notice.
-
-## Demo accounts
-
-- Student exam code: `DEMO2026`
-- Teacher page: `http://127.0.0.1:5006/admin/login`
-- Demo teacher username: `admin`
-- Teacher password: `hari123om`
-- The teacher login page includes a **Remember me** option for a 14-day session.
+This is not public website hosting. Do not expose this development server to the internet. Real classroom deployment needs school approval, HTTPS, a production server, secure secrets, backups, and a privacy notice. The teacher login page includes a **Remember me** option for a 14-day session.
 
 Change the teacher password and secret key before using real student data. Set these environment variables in PowerShell before starting the server:
 
@@ -98,8 +90,8 @@ python app.py
 2. Use **Create an exam** to set a title, unique code, and duration.
 3. Add questions and choose the correct option.
 4. Share the exam code and server URL with students.
-5. Open **Open report** to monitor attempts and student answers.
+5. Open **Open report** to monitor the live ranking and see which students answered each question incorrectly. Use **Delete test** on the admin dashboard to remove a test and its student results.
 
 ## Fullscreen and privacy notes
 
-Chrome does not allow a website to force fullscreen automatically on page load. Students must click **Enter fullscreen** after joining. The browser may also allow them to leave fullscreen. The app records fullscreen changes and tab visibility changes as limited browser signals; these are not proof of cheating and should not be used alone for disciplinary decisions. Tell students what is recorded and follow your school's privacy rules.
+Browsers require a user gesture to enter fullscreen. Students click **Enter fullscreen & start** to begin the test; the timer starts after fullscreen opens. Exiting fullscreen automatically submits the test after saving answers. The app records fullscreen changes and tab visibility changes as limited browser signals; these are not proof of cheating and should not be used alone for disciplinary decisions. Tell students what is recorded and follow your school's privacy rules.

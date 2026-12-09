@@ -1,0 +1,137 @@
+{% extends "base.html" %}
+{% block content %}
+<a class="textlink" href="{{url_for('admin_dashboard')}}">← Dashboard</a>
+<div class="topline">
+  <div>
+    <div class="eyebrow">EXAM REPORT</div>
+    <h1>{{exam.title}}</h1>
+    <p class="muted">Code: {{exam.code}} · Live ranking and wrong answers update every 5 seconds.</p>
+  </div>
+  <button class="secondary" type="button" onclick="updateRanking()">Refresh ↻</button>
+</div>
+
+<section class="panel">
+  <div class="row">
+    <h2>Live ranking</h2>
+    <small id="rankingStatus" aria-live="polite">Loading latest results…</small>
+  </div>
+  <div class="tablewrap">
+    <table>
+      <thead><tr><th>Rank</th><th>Student</th><th>Roll</th><th>Answered</th><th>Score</th><th>Status</th><th>Fullscreen exits</th><th>Details</th></tr></thead>
+      <tbody id="rankingRows">
+        {% for s in students %}
+        <tr>
+          <td>{{loop.index}}</td><td>{{s.student_name}}</td><td>{{s.roll_number}}</td>
+          <td>{{s.answered}}/{{s.total}}</td><td>{{s.score}}/{{s.total}}</td>
+          <td><span class="pill">{{s.status}}</span></td><td>{{s.fullscreen_exits}}</td>
+          <td><a href="{{url_for('attempt_detail',aid=s.id)}}">View answers</a></td>
+        </tr>
+        {% else %}
+        <tr><td colspan="8">No students have joined yet.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <small>Ranks use current saved score, then start time.</small>
+</section>
+
+<section class="panel">
+  <h2>Questions ({{questions|length}})</h2>
+  {% for q in questions %}
+  <article class="question-report">
+    <p><b>{{loop.index}}. {{q.question}}</b> <span class="pill">Correct: {{q.correct}}</span></p>
+    <div class="wrong-answer-list" id="wrong-q-{{q.id}}">
+      {% set wrong = wrong_answers.get(q.id, []) %}
+      {% if wrong %}
+      <p><b>{{wrong|length}} incorrect answer{% if wrong|length != 1 %}s{% endif %}</b></p>
+      <ul>{% for answer in wrong %}<li>{{answer.student_name}} ({{answer.roll_number}}) selected {{answer.selected}}: {{answer.selected_text}}</li>{% endfor %}</ul>
+      {% else %}
+      <small>No incorrect answers yet.</small>
+      {% endif %}
+    </div>
+  </article>
+  {% endfor %}
+</section>
+
+<script>
+const questionIds={{questions|map(attribute='id')|list|tojson}};
+const rankingUrl={{url_for('exam_ranking',eid=exam.id)|tojson}};
+
+function renderWrongAnswers(wrongAnswers){
+  questionIds.forEach(questionId=>{
+    const container=document.getElementById('wrong-q-'+questionId);
+    const answers=wrongAnswers[String(questionId)]||[];
+    if(!answers.length){
+      const empty=document.createElement('small');
+      empty.textContent='No incorrect answers yet.';
+      container.replaceChildren(empty);
+      return;
+    }
+    const summary=document.createElement('p');
+    const summaryText=document.createElement('b');
+    summaryText.textContent=answers.length+' incorrect answer'+(answers.length===1?'':'s');
+    summary.append(summaryText);
+    const list=document.createElement('ul');
+    answers.forEach(answer=>{
+      const item=document.createElement('li');
+      item.textContent=answer.student_name+' ('+answer.roll_number+') selected '+answer.selected+': '+answer.selected_text;
+      list.append(item);
+    });
+    container.replaceChildren(summary,list);
+  });
+}
+
+async function updateRanking(){
+  const status=document.getElementById('rankingStatus');
+  try{
+    const response=await fetch(rankingUrl);
+    if(!response.ok)throw new Error('Could not load live ranking.');
+    const result=await response.json();
+    const body=document.getElementById('rankingRows');
+    if(!result.students.length){
+      const row=document.createElement('tr');
+      const cell=document.createElement('td');
+      cell.colSpan=8;
+      cell.textContent='No students have joined yet.';
+      row.append(cell);
+      body.replaceChildren(row);
+    }else{
+      const rows=result.students.map((student,index)=>{
+        const row=document.createElement('tr');
+        const values=[index+1,student.student_name,student.roll_number,
+          student.answered+'/'+student.total,student.score+'/'+student.total];
+        values.forEach(value=>{
+          const cell=document.createElement('td');
+          cell.textContent=String(value);
+          row.append(cell);
+        });
+        const statusCell=document.createElement('td');
+        const pill=document.createElement('span');
+        pill.className='pill';
+        pill.textContent=student.status;
+        statusCell.append(pill);
+        row.append(statusCell);
+        const exitsCell=document.createElement('td');
+        exitsCell.textContent=String(student.fullscreen_exits);
+        row.append(exitsCell);
+        const detailsCell=document.createElement('td');
+        const link=document.createElement('a');
+        link.href=student.details_url;
+        link.textContent='View answers';
+        detailsCell.append(link);
+        row.append(detailsCell);
+        return row;
+      });
+      body.replaceChildren(...rows);
+    }
+    renderWrongAnswers(result.wrong_answers);
+    status.textContent='Updated '+new Date().toLocaleTimeString();
+  }catch(error){
+    status.textContent='Live update failed. Showing the last loaded results.';
+  }
+}
+
+updateRanking();
+setInterval(updateRanking,5000);
+</script>
+{% endblock %}

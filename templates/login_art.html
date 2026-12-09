@@ -1,0 +1,41 @@
+<div class="login-art-panel">
+  <div class="login-art-brand"><span class="login-brand-mark">H</span> Hello</div>
+  <div class="login-art-copy">
+    <span class="login-art-kicker">{{ "READY FOR THE CLASSROOM" if request.endpoint == "home" else "A BETTER WAY TO LEARN" }}</span>
+    {% if request.endpoint == "home" %}
+    <h1>Take a breath.<br><span>Show what you know.</span></h1>
+    <p>Join your class quiz and give every question your best shot.</p>
+    {% else %}
+    <h1>Big ideas.<br><span>Bright futures.</span></h1>
+    <p>Thoughtful classroom quizzes, made simple for teachers and students.</p>
+    {% endif %}
+  </div>
+  <svg class="login-illustration" viewBox="0 0 620 390" role="img" aria-label="An open book floating on blue waves">
+    <defs>
+      <linearGradient id="waveBlue" x1="0" x2="1" y1="0" y2="1">
+        <stop offset="0" stop-color="#527fd9"/>
+        <stop offset="1" stop-color="#173a87"/>
+      </linearGradient>
+      <linearGradient id="bookGold" x1="0" x2="1" y1="0" y2="1">
+        <stop offset="0" stop-color="#ffd36a"/>
+        <stop offset="1" stop-color="#f2a91e"/>
+      </linearGradient>
+    </defs>
+    <path d="M0 184c82-46 135 26 218 1s117-86 209-45 117 51 193 8v242H0z" fill="#263f91"/>
+    <path d="M0 225c75-43 151 22 230 1s120-62 209-30 119 51 181 15v179H0z" fill="url(#waveBlue)"/>
+    <path d="M0 289c76-40 133 20 221-2s140-48 221-14 112 44 179 16v101H0z" fill="#203779"/>
+    <path d="M17 240c67-37 117 23 189 7m190-50c68-4 93 48 170 34M69 317c72-25 107 11 171-9m221-3c45 21 75 29 123 12" fill="none" stroke="#7195ed" stroke-linecap="round" stroke-width="8" opacity=".65"/>
+    <circle cx="92" cy="127" r="13" fill="#ffc047" opacity=".9"/>
+    <circle cx="500" cy="113" r="8" fill="#ffc047" opacity=".8"/>
+    <path d="m462 77 5 13 13 5-13 5-5 13-5-13-13-5 13-5zM150 80l4 10 10 4-10 4-4 10-4-10-10-4 10-4z" fill="#ffe5a0"/>
+    <path d="M157 197c44-40 100-53 157-42l76 19c22 6 42 21 54 41-45 11-87 12-132 2l-85-7c-29-2-50-5-70-13z" fill="#152b63" opacity=".5"/>
+    <path d="M150 181c47-35 101-48 158-36l83 18c22 5 41 19 54 39-41 17-84 23-131 15l-94-16c-27-4-48-9-70-20z" fill="url(#bookGold)" stroke="#ffdf91" stroke-width="5"/>
+    <path d="M308 145v70m-133-33 104 18m46-22 98 18" fill="none" stroke="#c98212" stroke-linecap="round" stroke-width="4" opacity=".75"/>
+    <path d="M280 221c-55-1-96 6-128 22 47 17 95 25 147 16 44-7 82-6 125 9-30-30-77-46-144-47z" fill="#f3f6ff" stroke="#a9c5ff" stroke-width="5"/>
+    <path d="M297 226c-2 12-1 22 2 32" stroke="#85a6ef" stroke-width="4" stroke-linecap="round"/>
+    <path d="m120 188-26 60m346-50 38 61" stroke="#ffcb57" stroke-width="7" stroke-linecap="round"/>
+    <circle cx="93" cy="249" r="10" fill="#ffcb57"/>
+    <circle cx="479" cy="259" r="10" fill="#ffcb57"/>
+  </svg>
+  <div class="login-art-caption"><span class="caption-dot"></span> MADE FOR THE CLASSROOM</div>
+</div>
