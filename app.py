@@ -289,7 +289,7 @@ def student_review():
 @app.route("/admin/login", methods=["GET", "POST"])
 def admin_login():
     if request.method == "POST":
-        user = os.environ.get("ADMIN_USER", "admin")
+        user = os.environ.get("ADMIN_USER", "raghu")
         password = os.environ.get("ADMIN_PASSWORD", "hari123om")
         if request.form.get("username") == user and secrets.compare_digest(request.form.get("password", ""), password):
             session.clear()
