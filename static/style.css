@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@400;500;600;700&display=swap');
 
 :root {
   --bg: #f3f7fd;
@@ -518,6 +518,124 @@ table tr:hover td { background: #f8fbff; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; }
 }
+
+:root {
+  --bg: #f5f6fb;
+  --panel: #ffffff;
+  --line: #e4e7f0;
+  --text: #19243a;
+  --muted: #68758b;
+  --accent: #6262df;
+  --accent-dark: #4949b8;
+  --accent-pale: #efefff;
+  --success: #21836c;
+}
+
+body {
+  color: var(--text);
+  background:
+    radial-gradient(ellipse at 82% 0, #e8e9ff 0, transparent 30%),
+    radial-gradient(ellipse at 0 42%, #e8f2fb 0, transparent 27%),
+    var(--bg);
+  font-family: 'DM Sans', 'Inter', sans-serif;
+}
+
+h1, h2, h3, h4, .brand, .grid h2, .stats strong, .timerbox strong,
+.scorecard strong, .exam-brand, .exam-topbar h1, .question-page h2,
+.timer-card strong, .login-card h1 {
+  font-family: 'Space Grotesk', 'Manrope', sans-serif;
+}
+
+.nav {
+  border-bottom-color: #e8eaf2;
+  background: rgba(255, 255, 255, .86);
+  box-shadow: 0 8px 26px #252a5010;
+  backdrop-filter: blur(16px);
+}
+.brand .brand-mark {
+  background: linear-gradient(145deg, #7776f4, #4d4ec2);
+  box-shadow: 0 7px 18px #5555c833;
+}
+.container { max-width: 1180px; }
+.hero h1, .topline h1, .narrow h1 { color: #1b2742; }
+.eyebrow { color: #5455c7; letter-spacing: 2.2px; }
+
+.panel {
+  border-color: #e6e9f2;
+  border-radius: 20px;
+  background: linear-gradient(145deg, #fff, #fcfcff);
+  box-shadow: 0 16px 42px #232b5010, 0 3px 9px #232b5008;
+}
+.grid .panel:hover {
+  box-shadow: 0 22px 48px #232b5018, 0 5px 14px #232b500b;
+}
+.grid .panel, .join, .narrow.panel { border-radius: 22px; }
+.grid .row h2, .container > .panel > h2 { color: #273352; }
+
+button, .button {
+  border-radius: 11px;
+  font-family: 'DM Sans', 'Inter', sans-serif;
+  font-weight: 700;
+}
+.primary, .login-submit {
+  background: linear-gradient(135deg, #6e6de9, #4f50c2);
+  box-shadow: 0 8px 18px #5555c82b;
+}
+.primary:hover, .login-submit:hover {
+  background: linear-gradient(135deg, #5f5ed4, #4546ae);
+}
+.secondary, .nav-links .nav-admin, .pill {
+  border-color: #e2e2fa;
+  background: #f0f0ff;
+  color: #4a4bb5;
+}
+.danger-button { border: 1px solid #f4dddd; }
+
+input, textarea, select {
+  border-color: #d7dce8;
+  border-radius: 11px;
+}
+input:focus, textarea:focus, select:focus {
+  border-color: #7373e8;
+  box-shadow: 0 0 0 4px #6262df20;
+}
+:focus-visible { outline: 3px solid #7776f4a8; outline-offset: 3px; }
+
+.stats {
+  border-color: #e8e9f4;
+  border-radius: 14px;
+  background: linear-gradient(135deg, #f8f8ff, #f4f8fc);
+}
+.stats strong, .scorecard strong, .timerbox strong { color: #5051bd; }
+.question-report { border-color: #e8eaf2; }
+.option { border-radius: 12px; background: #fafaff; }
+.option:hover { border-color: #c9c9f4; background: #f4f4ff; }
+.flash { border-color: #dedff7; background: #f4f4ff; color: #42449f; }
+
+.login-page {
+  background:
+    radial-gradient(ellipse at 5% 55%, #e1e6ff 0, transparent 38%),
+    radial-gradient(ellipse at 96% 8%, #dcecf8 0, transparent 34%),
+    #f5f6fb;
+}
+.login-art-panel {
+  background:
+    radial-gradient(ellipse at 15% 92%, #5557b9 0, transparent 47%),
+    linear-gradient(145deg, #19254b 0%, #29356f 54%, #3b468f 100%);
+}
+.login-form-panel { background: linear-gradient(145deg, #fff, #f2f3fc); }
+.login-card {
+  border-color: #e3e5f1;
+  background: linear-gradient(155deg, #fff 0%, #fafaff 100%);
+  box-shadow: 0 24px 54px #26325c1c, 0 4px 12px #26325c0b;
+}
+.login-card-icon { border-color: #e3e3fa; background: #f0f0ff; }
+.login-card-eyebrow { color: #5556b9; }
+.login-card h1 { color: #202b49; }
+.login-card-subtitle, .login-secure-note { color: #68758b; }
+.login-help { color: #657189; }
+.login-back-link { color: #4c55a2; }
+.login-page footer { color: #778198; }
 
 .login-page {
   background:
