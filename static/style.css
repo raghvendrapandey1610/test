@@ -70,6 +70,7 @@ footer {
   color: var(--muted);
   text-align: center;
   font-size: 13px;
+  font-weight: 700;
 }
 .hero {
   min-height: 620px;
@@ -642,7 +643,6 @@ table tr:hover td { background: #f8fbff; }
 .login-secure-note { margin: 16px 0 0; color: #65532f; text-align: center; font-size: 9px; }
 .login-back-link { display: block; margin-top: 17px; color: #273c69; text-align: center; font-size: 10px; font-weight: 600; text-decoration: none; }
 .login-back-link:hover { color: #071843; text-decoration: underline; }
-.student-credit { margin: 12px 0 0; color: #75839a; text-align: center; font-size: 10px; font-weight: 600; }
 .login-page footer { padding-top: 0; border: 0; color: #75839a; font-size: 11px; }
 
 @media (max-width: 760px) {
