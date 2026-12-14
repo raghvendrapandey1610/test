@@ -5,7 +5,7 @@
 - Students join with their name, roll number, and the exam code from their teacher.
 - Multiple-choice answers save automatically; the server enforces the test deadline.
 - Students see a live score and rank. Correct answers stay hidden until submission.
-- Teachers can create exams, add questions, see who joined/submitted, and review each student's selected and correct answers.
+- Teachers can create exams, add multiple questions per exam, view the full question list with correct answers, see who joined/submitted, and review each student's responses.
 - Teacher views refresh every 5 seconds; student totals on the dashboard refresh every 10 seconds.
 - Fullscreen and tab visibility events are logged and shown to the teacher.
 

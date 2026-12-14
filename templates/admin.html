@@ -1,3 +1,81 @@
-{% extends "base.html" %}{% block content %}<div class="topline"><div><div class="eyebrow">CONTROL CENTER</div><h1>Teacher dashboard</h1><p class="muted">Manage tests and monitor student participation.</p></div><a class="button" href="{{url_for('admin_logout')}}">Log out</a></div>
-<div class="grid">{% for e in exams %}<article class="panel"><div class="row"><h2>{{e.title}}</h2><span class="pill">{{"Active" if e.active else "Inactive"}}</span></div><p>Exam code: <b class="code">{{e.code}}</b> · {{e.duration}} min</p><div class="stats"><div><strong>{{e.joined or 0}}</strong><small>Joined</small></div><div><strong>{{e.submitted or 0}}</strong><small>Submitted</small></div></div><a class="textlink" href="{{url_for('exam_report',eid=e.id)}}">Open report →</a><form method="post" action="{{url_for('toggle_exam',eid=e.id)}}"><button class="secondary">{{"Deactivate" if e.active else "Activate"}} exam</button></form><form method="post" action="{{url_for('delete_exam',eid=e.id)}}" onsubmit="return confirm('Delete this test and permanently remove all student attempts and results?')"><button class="danger-button">Delete test</button></form><details><summary>Add a question</summary><form method="post" action="{{url_for('add_question',eid=e.id)}}"><label>Question</label><textarea name="question" required></textarea><div class="two">{% for letter in ['a','b','c','d'] %}<div><label>Option {{letter|upper}}</label><input name="{{letter}}" required></div>{% endfor %}</div><label>Correct option</label><select name="correct"><option>A</option><option>B</option><option>C</option><option>D</option></select><button class="primary">Add question</button></form></details></article>{% endfor %}</div>
-<section class="panel"><h2>Create an exam</h2><form class="two" method="post" action="{{url_for('create_exam')}}"><div><label>Exam title</label><input name="title" required placeholder="Science Unit Test"></div><div><label>Unique exam code</label><input name="code" required placeholder="SCIENCE01"></div><div><label>Duration (minutes)</label><input type="number" name="duration" min="1" max="300" value="30"></div><div class="align-end"><button class="primary">Create exam</button></div></form><small>Student counts update automatically every 10 seconds.</small></section><script>setTimeout(()=>location.reload(),10000);</script>{% endblock %}
+{% extends "base.html" %}
+{% block content %}
+<div class="topline">
+  <div>
+    <div class="eyebrow">CONTROL CENTER</div>
+    <h1>Teacher dashboard</h1>
+    <p class="muted">Manage tests and monitor student participation.</p>
+  </div>
+  <a class="button" href="{{url_for('admin_logout')}}">Log out</a>
+</div>
+<div class="grid">
+  {% for e in exams %}
+  {% set exam_questions = questions_by_exam.get(e.id, []) %}
+  <article class="panel">
+    <div class="row">
+      <h2>{{e.title}}</h2>
+      <span class="pill">{{"Active" if e.active else "Inactive"}}</span>
+    </div>
+    <p>Exam code: <b class="code">{{e.code}}</b> · {{e.duration}} min</p>
+    <div class="stats">
+      <div><strong>{{e.joined or 0}}</strong><small>Joined</small></div>
+      <div><strong>{{e.submitted or 0}}</strong><small>Submitted</small></div>
+    </div>
+    <p><b>{{exam_questions|length}}</b> questions added</p>
+    <a class="textlink" href="{{url_for('exam_report',eid=e.id)}}">Open report →</a>
+    <form method="post" action="{{url_for('toggle_exam',eid=e.id)}}">
+      <button class="secondary">{{"Deactivate" if e.active else "Activate"}} exam</button>
+    </form>
+    <form method="post" action="{{url_for('delete_exam',eid=e.id)}}" onsubmit="return confirm('Delete this test and permanently remove all student attempts and results?')">
+      <button class="danger-button">Delete test</button>
+    </form>
+    <details>
+      <summary>Add a question</summary>
+      <p class="muted">Add one question at a time. Submit again to add more questions to this exam.</p>
+      <form method="post" action="{{url_for('add_question',eid=e.id)}}">
+        <label>Question</label>
+        <textarea name="question" required></textarea>
+        <div class="two">
+          {% for letter in ['a','b','c','d'] %}
+          <div>
+            <label>Option {{letter|upper}}</label>
+            <input name="{{letter}}" required>
+          </div>
+          {% endfor %}
+        </div>
+        <label>Correct option</label>
+        <select name="correct"><option>A</option><option>B</option><option>C</option><option>D</option></select>
+        <button class="primary">Add question</button>
+      </form>
+    </details>
+    <section>
+      <h3>Added questions</h3>
+      {% for q in exam_questions %}
+      <div class="question-report">
+        <h4>Q{{loop.index}}. {{q.question}}</h4>
+        <p class="muted">A. {{q.a}} · B. {{q.b}} · C. {{q.c}} · D. {{q.d}}</p>
+        <p>Correct answer: <b>{{q.correct}} — {{q[q.correct|lower]}}</b></p>
+      </div>
+      {% else %}
+      <p class="muted">No questions added yet.</p>
+      {% endfor %}
+    </section>
+  </article>
+  {% endfor %}
+</div>
+<section class="panel">
+  <h2>Create an exam</h2>
+  <form class="two" method="post" action="{{url_for('create_exam')}}">
+    <div><label>Exam title</label><input name="title" required placeholder="Science Unit Test"></div>
+    <div><label>Unique exam code</label><input name="code" required placeholder="SCIENCE01"></div>
+    <div><label>Duration (minutes)</label><input type="number" name="duration" min="1" max="300" value="30"></div>
+    <div class="align-end"><button class="primary">Create exam</button></div>
+  </form>
+  <small>Student counts update automatically every 10 seconds.</small>
+</section>
+<script>
+setInterval(()=>{
+  if(!document.querySelector('.grid details[open]')&&!document.activeElement.closest('form'))location.reload();
+},10000);
+</script>
+{% endblock %}

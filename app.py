@@ -311,7 +311,11 @@ def admin_dashboard():
         exams = con.execute("""SELECT e.*,COUNT(a.id) joined,
           SUM(CASE WHEN a.status='submitted' THEN 1 ELSE 0 END) submitted
           FROM exams e LEFT JOIN attempts a ON a.exam_id=e.id GROUP BY e.id ORDER BY e.id DESC""").fetchall()
-    return render_template("admin.html", exams=exams)
+        question_rows = con.execute("SELECT * FROM questions ORDER BY exam_id,position,id").fetchall()
+    questions_by_exam = {}
+    for question in question_rows:
+        questions_by_exam.setdefault(question["exam_id"], []).append(question)
+    return render_template("admin.html", exams=exams, questions_by_exam=questions_by_exam)
 
 @app.route("/admin/exam/create", methods=["POST"])
 @admin_required
