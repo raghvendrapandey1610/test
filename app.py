@@ -1,4 +1,4 @@
-import os, sqlite3, secrets, random
+import os, sqlite3, secrets
 from contextlib import contextmanager
 from datetime import datetime, timedelta, timezone
 from functools import wraps
@@ -60,12 +60,6 @@ def init_db():
           submitted_at TEXT, score INTEGER NOT NULL DEFAULT 0, total INTEGER NOT NULL DEFAULT 0,
           fullscreen_exits INTEGER NOT NULL DEFAULT 0, status TEXT NOT NULL DEFAULT 'in_progress',
           UNIQUE(exam_id, roll_number));
-        CREATE TABLE IF NOT EXISTS attempt_questions(
-          attempt_id INTEGER NOT NULL REFERENCES attempts(id) ON DELETE CASCADE,
-          question_id INTEGER NOT NULL REFERENCES questions(id) ON DELETE CASCADE,
-          position INTEGER NOT NULL,
-          PRIMARY KEY(attempt_id, question_id),
-          UNIQUE(attempt_id, position));
         CREATE TABLE IF NOT EXISTS answers(
           id INTEGER PRIMARY KEY AUTOINCREMENT, attempt_id INTEGER NOT NULL REFERENCES attempts(id) ON DELETE CASCADE,
           question_id INTEGER NOT NULL REFERENCES questions(id) ON DELETE CASCADE, selected TEXT,
@@ -82,23 +76,6 @@ def init_db():
               WHERE deadline_at IS NULL""")
 
 init_db()
-
-def ensure_attempt_question_order(con, attempt_id, exam_id):
-    """Create one shuffled question sequence per attempt and keep it stable."""
-    existing = con.execute(
-        "SELECT COUNT(*) FROM attempt_questions WHERE attempt_id=?", (attempt_id,)
-    ).fetchone()[0]
-    if existing:
-        return
-
-    question_ids = [row[0] for row in con.execute(
-        "SELECT id FROM questions WHERE exam_id=?", (exam_id,)
-    ).fetchall()]
-    random.SystemRandom().shuffle(question_ids)
-    con.executemany(
-        "INSERT INTO attempt_questions(attempt_id, question_id, position) VALUES(?,?,?)",
-        [(attempt_id, question_id, position) for position, question_id in enumerate(question_ids, 1)],
-    )
 
 def finish_attempt(con, attempt_id):
     total = con.execute(
@@ -170,8 +147,6 @@ def join():
             aid = con.execute("""INSERT INTO attempts(exam_id,student_name,roll_number,started_at,deadline_at,total)
               VALUES(?,?,?,?,?,?)""",
               (exam["id"], name, roll, started_at, None, total)).lastrowid
-        # Existing attempts are also assigned a sequence once, without changing it on refresh.
-        ensure_attempt_question_order(con, aid, exam["id"])
     session.clear()
     session["attempt_id"] = aid
     return redirect(url_for("test_page"))
@@ -189,10 +164,7 @@ def test_page():
         return redirect(url_for("student_review"))
     with db() as con:
         exam = con.execute("SELECT * FROM exams WHERE id=?", (attempt["exam_id"],)).fetchone()
-        ensure_attempt_question_order(con, attempt["id"], exam["id"])
-        questions = con.execute("""SELECT q.* FROM attempt_questions aq
-          JOIN questions q ON q.id=aq.question_id
-          WHERE aq.attempt_id=? ORDER BY aq.position""", (attempt["id"],)).fetchall()
+        questions = con.execute("SELECT * FROM questions WHERE exam_id=? ORDER BY position,id", (exam["id"],)).fetchall()
         saved = {r["question_id"]: r["selected"] for r in con.execute(
             "SELECT question_id,selected FROM answers WHERE attempt_id=?", (attempt["id"],))}
     if attempt["deadline_at"]:
@@ -309,11 +281,9 @@ def student_review():
         return redirect(url_for("test_page"))
     with db() as con:
         exam = con.execute("SELECT * FROM exams WHERE id=?", (attempt["exam_id"],)).fetchone()
-        ensure_attempt_question_order(con, attempt["id"], attempt["exam_id"])
-        rows = con.execute("""SELECT q.*,a.selected FROM attempt_questions aq
-          JOIN questions q ON q.id=aq.question_id LEFT JOIN answers a
-          ON a.question_id=q.id AND a.attempt_id=? WHERE aq.attempt_id=? ORDER BY aq.position""",
-          (attempt["id"], attempt["id"])).fetchall()
+        rows = con.execute("""SELECT q.*,a.selected FROM questions q LEFT JOIN answers a
+          ON a.question_id=q.id AND a.attempt_id=? WHERE q.exam_id=? ORDER BY q.position,q.id""",
+          (attempt["id"], attempt["exam_id"])).fetchall()
     return render_template("review.html", attempt=attempt, rows=rows, exam=exam, rank=rank_for(attempt["id"]))
 
 @app.route("/admin/login", methods=["GET", "POST"])
@@ -471,11 +441,9 @@ def attempt_detail(aid):
         attempt = con.execute("SELECT a.*,e.title exam_title FROM attempts a JOIN exams e ON e.id=a.exam_id WHERE a.id=?", (aid,)).fetchone()
         if not attempt:
             abort(404)
-        ensure_attempt_question_order(con, aid, attempt["exam_id"])
-        rows = con.execute("""SELECT q.*,ans.selected FROM attempt_questions aq
-          JOIN questions q ON q.id=aq.question_id LEFT JOIN answers ans
-          ON ans.question_id=q.id AND ans.attempt_id=? WHERE aq.attempt_id=? ORDER BY aq.position""",
-          (aid, aid)).fetchall()
+        rows = con.execute("""SELECT q.*,ans.selected FROM questions q LEFT JOIN answers ans
+          ON ans.question_id=q.id AND ans.attempt_id=? WHERE q.exam_id=? ORDER BY q.position,q.id""",
+          (aid, attempt["exam_id"])).fetchall()
         events = con.execute("SELECT * FROM activity WHERE attempt_id=? ORDER BY id DESC", (aid,)).fetchall()
     return render_template("attempt.html", attempt=attempt, rows=rows, events=events)
 
